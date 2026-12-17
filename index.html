@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CIEExamdoc — Connecting...</title>
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: #fdfcf7;
+      color: #1e293b;
+      padding: 24px;
+    }
+    .card {
+      max-width: 440px;
+      width: 100%;
+      background: #ffffff;
+      border: 2px solid #1e293b;
+      border-radius: 18px;
+      padding: 28px;
+      box-shadow: 6px 6px 0 #1e293b;
+      text-align: center;
+    }
+    h1 { margin: 0 0 8px; font-size: 24px; color: #2563eb; }
+    p { margin: 0 0 18px; font-size: 14px; color: #475569; line-height: 1.5; }
+    a.btn {
+      display: inline-block;
+      padding: 10px 18px;
+      border-radius: 10px;
+      background: #2563eb;
+      color: #fff;
+      font-weight: 700;
+      text-decoration: none;
+      border: 2px solid #1e293b;
+    }
+    .hidden { display: none; }
+    .meta { margin-top: 14px; font-size: 12px; color: #64748b; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>CIEExamdoc</h1>
+    <p id="status">Connecting to live host...</p>
+    <a id="goBtn" class="btn hidden" href="#">Open CIEExamdoc</a>
+    <div id="meta" class="meta"></div>
+  </div>
+  <script>
+    (async function () {
+      const GIST_ID = "7f634d150d93a36f70194a16e054f9f5";
+      const statusEl = document.getElementById("status");
+      const btnEl = document.getElementById("goBtn");
+      const metaEl = document.getElementById("meta");
+
+      async function fetchRoute() {
+        const ts = Date.now();
+        try {
+          const r = await fetch("https://api.github.com/gists/" + GIST_ID + "?t=" + ts, { cache: "no-store" });
+          if (r.ok) {
+            const g = await r.json();
+            const raw = g.files && g.files["route.json"] && g.files["route.json"].content;
+            if (raw) return JSON.parse(raw);
+          }
+        } catch (_) {}
+        const r2 = await fetch("https://gist.githubusercontent.com/Rashyasharma/" + GIST_ID + "/raw/route.json?t=" + ts, { cache: "no-store" });
+        if (!r2.ok) throw new Error("Unable to load route (" + r2.status + ")");
+        return await r2.json();
+      }
+
+      try {
+        const route = await fetchRoute();
+        const base = (route && route.url ? route.url : "").replace(/\/+$/, "");
+        if (!base || !/^https?:\/\//.test(base)) {
+          statusEl.textContent = "Host is currently offline. Start CIEExamdoc on your PC to refresh the live link.";
+          return;
+        }
+        const target = base + "/dashboard";
+        btnEl.href = target;
+        btnEl.classList.remove("hidden");
+        statusEl.textContent = "Redirecting to live CIEExamdoc server...";
+        if (route.updated_at) metaEl.textContent = "Last updated: " + new Date(route.updated_at).toLocaleString();
+        window.location.replace(target);
+      } catch (err) {
+        statusEl.textContent = "Could not fetch live route. Please try again in a moment.";
+      }
+    })();
+  </script>
+</body>
+</html>
